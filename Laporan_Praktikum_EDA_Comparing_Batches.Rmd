@@ -1,0 +1,249 @@
+---
+output:
+  pdf_document:
+    toc: false
+    number_sections: false
+    latex_engine: xelatex
+geometry: "top=2.5cm, bottom=2.5cm, left=3cm, right=2.5cm"
+fontsize: 12pt
+mainfont: "Times New Roman"
+header-includes:
+- \usepackage{indentfirst}
+- \setlength{\parindent}{1cm}
+- \usepackage{setspace}
+- \onehalfspacing
+- \usepackage{graphicx}
+- \usepackage{float}
+- \usepackage{titlesec}
+- \renewcommand{\contentsname}{DAFTAR ISI}
+- \renewcommand{\listtablename}{DAFTAR TABEL}
+- \renewcommand{\listfigurename}{DAFTAR GAMBAR}
+- \renewcommand{\tablename}{Tabel}
+- \renewcommand{\figurename}{Gambar}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.align = "center",
+  fig.pos = "H",
+  out.width = "80%"
+)
+knitr::opts_knit$set(root.dir = "C:/PRAK_ANDAT")
+
+library(LearnEDAfunctions)
+library(tidyverse)
+```
+
+\begin{titlepage}
+\begin{center}
+\vspace*{1cm}
+
+\textbf{\Large LAPORAN PRAKTIKUM ANALISIS DATA EKSPLORATIF}
+
+\vspace{0.4cm}
+\textbf{\Large COMPARING BATCHES III:\\
+PERBANDINGAN DISTRIBUSI DATA TITANIC\\
+MENGGUNAKAN R}
+
+\vspace{1.2cm}
+\includegraphics[width=4.5cm]{logo_uin.png}
+
+\vspace{1.2cm}
+\textit{Disusun oleh:}
+
+\begin{tabular}{ll}
+Nama & : Imam Santoso \\
+NIM & : 25106010075 \\
+Kelas & : B \\
+Dosen Pengampu & : Sri Utami Zuliana, S.Si., M.Sc., Ph.D. \\
+Asisten Praktikum & : Linggar Utami, S.Mat. \\
+\end{tabular}
+
+\vspace{0.3cm}
+\vfill
+\textbf{\large PROGRAM STUDI MATEMATIKA\\
+FAKULTAS SAINS DAN TEKNOLOGI\\
+UIN SUNAN KALIJAGA\\
+YOGYAKARTA\\
+2026}
+\end{center}
+\end{titlepage}
+
+\pagenumbering{roman}
+\setcounter{page}{2}
+
+\tableofcontents
+\newpage
+
+\listoftables
+\newpage
+
+\listoffigures
+\newpage
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\begin{center}
+\textbf{\Large BAB I\\PENDAHULUAN}
+\end{center}
+\addcontentsline{toc}{section}{BAB I PENDAHULUAN}
+
+## 1.1. Latar Belakang
+Dalam Analisis Data Eksploratif (*Exploratory Data Analysis*/EDA), membandingkan beberapa kelompok data (*comparing batches*) merupakan langkah penting untuk memahami perbedaan lokasi (*level*) dan penyebaran (*spread*) antar kelompok. Data mentah sering kali memiliki penyebaran yang tidak seragam di mana kelompok dengan nilai tengah besar cenderung memiliki sebaran yang jauh lebih lebar dibandingkan kelompok dengan nilai tengah kecil.
+
+Salah satu pendekatan dalam EDA untuk mengatasi masalah tersebut adalah melakukan transformasi pangkat (*re-expression*) yang dipandu oleh *Spread versus Level Plot*. Pada praktikum ini, metode tersebut diterapkan pada dataset penumpang kapal **Titanic (`train.csv`)** untuk membandingkan distribusi harga tiket (`Fare`) berdasarkan kelas penumpang (`Pclass`) serta distribusi umur (`Age`) berdasarkan pelabuhan keberangkatan (`Embarked`).
+
+## 1.2. Rumusan Masalah
+1. Bagaimana pola penyebaran (*spread*) dan lokasi (*level*) harga tiket penumpang Titanic pada setiap kelas (`Pclass`) serta umur penumpang pada setiap pelabuhan keberangkatan (`Embarked`) sebelum dilakukan transformasi?
+2. Bagaimana pengaruh transformasi pangkat (*re-expression*) terhadap keseragaman penyebaran data antar kelompok berdasarkan *parallel boxplot*, *spread versus level plot*, dan rasio *fourth-spread* ($d_F$)?
+
+## 1.3. Tujuan Praktikum
+1. Membuat dan menginterpretasikan *parallel boxplot* serta *spread versus level plot* menggunakan bahasa pemrograman R.
+2. Menerapkan transformasi data (akar kuadrat dan pangkat negatif) untuk menyeragamkan penyebaran antar kelompok.
+3. Mengevaluasi efektivitas transformasi menggunakan perbandingan nilai *fourth-spread* ($d_F$) sebelum dan sesudah transformasi.
+
+\newpage
+
+\begin{center}
+\textbf{\Large BAB II\\LANDASAN TEORI}
+\end{center}
+\addcontentsline{toc}{section}{BAB II LANDASAN TEORI}
+
+## 2.1. Comparing Batches dan Parallel Boxplot
+*Comparing batches* adalah teknik membandingkan distribusi suatu variabel numerik di beberapa kategori atau kelompok. *Parallel boxplot* menampilkan ringkasan lima angka (minimum, kuartil bawah/$F_L$, median, kuartil atas/$F_U$, dan maksimum) beserta *outlier* secara berdampingan sehingga perbedaan pusat data (*level*) dan lebar sebaran (*spread*) antar kelompok dapat langsung diamati.
+
+## 2.2. Spread versus Level Plot
+*Spread versus Level Plot* digunakan untuk memeriksa apakah penyebaran data (*spread*, diukur dengan *fourth-spread* $d_F = F_U - F_L$) bergantung pada nilai tengahnya (*level*, diukur dengan median $M$). Plot ini memetakan $\log(d_F)$ pada sumbu vertikal terhadap $\log(M)$ pada sumbu horizontal. Jika titik-titik membentuk pola garis lurus dengan kemiringan (*slope*) sebesar $b$, maka pangkat transformasi yang disarankan adalah $p = 1 - b$.
+
+## 2.3. Transformasi Pangkat (Re-expression)
+Transformasi pangkat mengubah skala data asli $x$ menjadi $x^p$ (atau $\log(x)$ jika $p = 0$). Transformasi dikatakan berhasil apabila lebar kotak (*spread*) antar kelompok menjadi lebih seragam, hubungan antara *level* dan *spread* berkurang, serta rasio antara *fourth-spread* terbesar dan terkecil ($\max(d_F) / \min(d_F)$) mengecil.
+
+\newpage
+
+\begin{center}
+\textbf{\Large BAB III\\HASIL DAN PEMBAHASAN}
+\end{center}
+\addcontentsline{toc}{section}{BAB III HASIL DAN PEMBAHASAN}
+
+## 3.1. Studi Kasus I: Harga Tiket (`Fare`) Berdasarkan Kelas (`Pclass`)
+
+```{r load-data}
+titanic <- read.csv("train.csv", na.strings = c("", "NA"))
+titanic_fare <- titanic %>%
+  filter(!is.na(Fare), Fare > 0) %>%
+  mutate(
+    Pclass = factor(Pclass, levels = c(1, 2, 3),
+                    labels = c("Kelas 1", "Kelas 2", "Kelas 3")),
+    roots = sqrt(Fare)
+  )
+```
+
+```{r fare-raw, fig.cap="Parallel Boxplot Harga Tiket Sebelum Transformasi"}
+ggplot(titanic_fare, aes(x = Pclass, y = Fare)) +
+  geom_boxplot(fill = "steelblue", alpha = 0.7) +
+  coord_flip() +
+  labs(title = "Parallel Boxplots of Ticket Fare by Passenger Class",
+       x = "Passenger Class", y = "Fare") +
+  theme_minimal()
+```
+
+```{r fare-sl-raw, fig.cap="Spread versus Level Plot Harga Tiket Sebelum Transformasi"}
+spread_level_plot(titanic_fare, Fare, Pclass)
+```
+
+```{r fare-trans, fig.cap="Parallel Boxplot Harga Tiket Setelah Transformasi Akar Kuadrat"}
+ggplot(titanic_fare, aes(x = Pclass, y = roots)) +
+  geom_boxplot(fill = "darkseagreen", alpha = 0.7) +
+  coord_flip() +
+  labs(title = "Parallel Boxplots After Square Root Transformation",
+       x = "Passenger Class", y = "Square Root of Fare") +
+  theme_minimal()
+```
+
+## 3.2. Studi Kasus II: Umur Penumpang (`Age`) Berdasarkan Pelabuhan (`Embarked`)
+
+```{r age-prep}
+titanic_age <- titanic %>%
+  filter(!is.na(Age), !is.na(Embarked)) %>%
+  mutate(
+    Embarked = factor(Embarked, levels = c("C", "Q", "S"),
+                      labels = c("Cherbourg", "Queenstown", "Southampton")),
+    New = 10 * (Age)^(-0.5)
+  )
+```
+
+```{r age-raw, fig.cap="Parallel Boxplot Umur Sebelum Transformasi"}
+ggplot(titanic_age, aes(x = Embarked, y = Age)) +
+  geom_boxplot(fill = "coral", alpha = 0.7) +
+  coord_flip() +
+  labs(title = "Parallel Boxplots of Passenger Age by Embarked Port",
+       x = "Port of Embarkation", y = "Age (Years)") +
+  theme_minimal()
+```
+
+```{r age-trans, fig.cap="Parallel Boxplot Umur Setelah Transformasi Pangkat Negatif"}
+ggplot(titanic_age, aes(x = Embarked, y = New)) +
+  geom_boxplot(fill = "mediumpurple", alpha = 0.7) +
+  coord_flip() +
+  labs(title = "Parallel Boxplots After Power Transformation",
+       x = "Port of Embarkation", y = "Reexpressed Data") +
+  theme_minimal()
+```
+
+## 3.3. Perbandingan Nilai Fourth-Spread ($d_F$)
+
+```{r tabel-perbandingan}
+spread_fare <- titanic_fare %>%
+  group_by(Pclass) %>%
+  summarise(df_raw = IQR(Fare), df_transformed = IQR(roots))
+
+knitr::kable(spread_fare, digits = 3, caption = "Perbandingan Fourth-Spread Harga Tiket (Fare)")
+
+spread_age <- titanic_age %>%
+  group_by(Embarked) %>%
+  summarise(df_raw = IQR(Age), df_transformed = IQR(New))
+
+knitr::kable(spread_age, digits = 3, caption = "Perbandingan Fourth-Spread Umur (Age)")
+```
+
+Berdasarkan tabel di atas, pada variabel `Fare`, rasio *fourth-spread* terbesar terhadap terkecil turun drastis dari **8,652** menjadi **3,691** setelah transformasi akar kuadrat. Sementara pada variabel `Age`, data asli sudah relatif homogen dengan rasio **1,103**, dan setelah transformasi pangkat negatif justru sedikit meningkat menjadi **1,227**.
+
+\newpage
+
+\begin{center}
+\textbf{\Large BAB IV\\PENUTUP}
+\end{center}
+\addcontentsline{toc}{section}{BAB IV PENUTUP}
+
+## 4.1. Kesimpulan
+1. *Parallel boxplot* dan *spread versus level plot* efektif untuk mendeteksi ketidakseragaman penyebaran data antar kelompok.
+2. Pada variabel harga tiket (`Fare`) menurut kelas (`Pclass`), transformasi akar kuadrat berhasil menurunkan rasio *fourth-spread* dari **8,652** menjadi **3,691**.
+3. Pada variabel umur (`Age`) menurut pelabuhan keberangkatan (`Embarked`), penyebaran data asli sudah relatif homogen (rasio **1,103**), sehingga transformasi pangkat negatif tidak memberikan perbaikan keseragaman (rasio menjadi **1,227**).
+
+## 4.2. Saran
+Pada analisis lanjutan untuk variabel `Fare`, dapat dicoba transformasi logaritma (`log(Fare)`) untuk melihat apakah rasio *fourth-spread* dapat ditekan lebih dekat lagi ke angka 1.
+
+\newpage
+
+\begin{center}
+\textbf{\Large DAFTAR PUSTAKA}
+\end{center}
+\addcontentsline{toc}{section}{DAFTAR PUSTAKA}
+
+\begingroup
+\setlength{\parindent}{0cm}
+\everypar{\hangindent=1cm \hangafter=1}
+
+Albert, J. (2020). *LearnEDAfunctions: Functions for Learning Exploratory Data Analysis*. R package.
+
+Kaggle. *Titanic - Machine Learning from Disaster Dataset (`train.csv`)*. Diakses dari https://www.kaggle.com/c/titanic
+
+Tukey, J. W. (1977). *Exploratory Data Analysis*. Reading, MA: Addison-Wesley.
+
+Wickham, H., & Grolemund, G. (2017). *R for Data Science: Import, Tidy, Transform, Visualize, and Model Data*. O'Reilly Media.
+
+\endgroup
